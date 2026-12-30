@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% block body %}<h1>{{ p }} <span class="badge {{ trend }}">{{ trend }}</span></h1>
+<p>Blood type: {{ p.patient_profile.blood_type|default:"unknown" }}. Allergies: {{ p.patient_profile.allergies|default:"none recorded" }}.</p>
+<section><h2>Health readings</h2><canvas id="c" height="80"></canvas><table><tr><th>Time (UTC)</th><th>Heart</th><th>SpO2</th><th>Temp</th><th>Pressure</th><th>Alerts</th></tr>
+{% for r in readings %}<tr><td>{{ r.created|date:"d M H:i" }}</td><td>{{ r.heart_rate }}</td><td>{{ r.spo2 }}%</td><td>{{ r.temperature }}</td><td>{{ r.systolic }}/{{ r.diastolic }}</td><td>{% for a in r.alerts %}<span class="badge alert">{{ a }}</span> {% empty %}Normal{% endfor %}</td></tr>{% endfor %}</table></section>
+<div class="grid"><section><h2>Doctor’s advice</h2>{% for r in p.medicalreports.all %}<p><b>{{ r.diagnosis }}</b><br>{{ r.prescription }}<br><small>{{ r.doctor }}, {{ r.created|date:"d M Y" }}</small></p>{% empty %}<p>No reports yet.</p>{% endfor %}</section>
+<section><h2>Orders and results</h2>{% for o in p.serviceorders.all %}<p>{{ o.get_service_display }} <span class="badge {{ o.status }}">{{ o.get_status_display }}</span><br>{{ o.result }}</p>{% empty %}<p>No orders.</p>{% endfor %}</section>
+<section><h2>Documents</h2>{% for d in p.encrypteddocuments.all %}<p><a href="{% url 'download' d.pk %}">{{ d.name }}</a></p>{% empty %}<p>No documents.</p>{% endfor %}</section>
+<section><h2>Messages</h2>{% for x in p.messages.all %}<p><b>{{ x.sender }}</b>: {{ x.body }}</p>{% empty %}<p>No messages.</p>{% endfor %}</section></div>
+<div class="grid">{% for key, label, form in actions %}<section><h2>{{ label }}</h2><form method="post" enctype="multipart/form-data" action="{% url 'add' p.pk key %}">{% csrf_token %}{{ form.as_p }}<button>{{ label }}</button></form></section>{% endfor %}</div>
+{{ chart|json_script:"d" }}<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>const d=JSON.parse(document.getElementById("d").textContent);new Chart(document.getElementById("c"),{type:"line",data:{labels:d.map(x=>x.t),datasets:[{label:"Heart rate",data:d.map(x=>x.hr),borderColor:"#b42318"},{label:"SpO2",data:d.map(x=>x.o2),borderColor:"#087e8b"}]}})</script>{% endblock %}

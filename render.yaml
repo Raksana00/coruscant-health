@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: coruscant-health
+    runtime: python
+    plan: free
+    autoDeploy: false
+    buildCommand: pip install -r requirements.txt && python manage.py collectstatic --noinput
+    startCommand: python manage.py migrate && (python manage.py createsuperuser --noinput || true) && gunicorn config.wsgi
+    healthCheckPath: /login/
+    envVars:
+      - {key: PYTHON_VERSION, value: 3.12.7}
+      - {key: SECRET_KEY, generateValue: true}
+      - {key: DOCUMENT_MASTER_KEY, generateValue: true}
+      - {key: DJANGO_SUPERUSER_USERNAME, sync: false}
+      - {key: DJANGO_SUPERUSER_EMAIL, sync: false}
+      - {key: DJANGO_SUPERUSER_PASSWORD, sync: false}
+      - {key: DATABASE_URL, fromDatabase: {name: cha-db, property: connectionString}}
+databases:
+  - {name: cha-db, plan: free}
